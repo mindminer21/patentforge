@@ -1,0 +1,34 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import patentRoutes from './routes/patent.routes';
+import attorneyRoutes from './routes/attorney-profile.routes';
+import jobRoutes from './routes/job.routes';
+import webhookRoutes from './routes/webhook.routes';
+import healthRoutes from './routes/health.routes';
+import authRoutes from './routes/auth.routes';
+import { winstonStream } from './utils/logger';
+import { correlationIdMiddleware } from './middleware/correlationId.middleware';
+import { generationRateLimitMiddleware, rateLimitMiddleware } from './middleware/rateLimit.middleware';
+import { authMiddleware } from './middleware/auth.middleware';
+import { auditLogMiddleware } from './middleware/audit.middleware';
+
+export const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: process.env.CORS_ORIGINS?.split(',') || '*' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(morgan('combined', { stream: winstonStream }));
+app.use(correlationIdMiddleware);
+app.use(rateLimitMiddleware);
+app.use('/api/v1/patent/generate', generationRateLimitMiddleware);
+app.use('/health', healthRoutes);
+app.use('/metrics', healthRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1', authMiddleware);
+app.use(auditLogMiddleware);
+app.use('/api/v1', patentRoutes);
+app.use('/api/v1', attorneyRoutes);
+app.use('/api/v1', jobRoutes);
+app.use('/api/v1', webhookRoutes);
