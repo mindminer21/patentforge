@@ -15,11 +15,13 @@ from app.config import ANTHROPIC_API_KEY, CLAUDE_MODEL, OUTPUT_DIR
 from app.prompts.system import BASE_SYSTEM_PROMPT, SLUSKY_CORE_CONTEXT
 from app.prompts.component_analysis import COMPONENT_ANALYSIS_SLUSKY, COMPONENT_ANALYSIS_PROMPT
 from app.prompts.invention_synthesis import INVENTION_SYNTHESIS_SLUSKY, INVENTION_SYNTHESIS_PROMPT
-from app.prompts.claim_generation import CLAIM_GENERATION_SLUSKY, CLAIM_GENERATION_PROMPT
 from app.prompts.spec_generation import SPEC_GENERATION_SLUSKY, SPEC_GENERATION_PROMPT
 from app.prompts.figure_planning import FIGURE_PLANNING_SLUSKY, FIGURE_PLANNING_PROMPT
-from app.prompts.validation import VALIDATION_SLUSKY, VALIDATION_AI_PROMPT
-from app.services.slusky_validator import validate_claims as rule_validate_claims
+from app.services.omnibus_claim import OMNIBUS_CLAIM_TEXT, build_omnibus_claim_data
+from app.services.slusky_validator import (
+    validate_claims as rule_validate_claims,
+    validate_priority_disclosure,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -99,42 +101,20 @@ async def synthesize_invention_ai(components: list, hashtags: List[str]) -> Dict
 
 
 async def generate_claims_ai(synthesis: Dict[str, Any], components: list, hashtags: List[str]) -> Dict[str, Any]:
-    """Step 3: Generate full claim set using dual-track Slusky approach."""
-    components_summary = "\n".join([
-        f"- {c.name}: {c.problem_solution_statement or c.problem}"
-        for c in components
-    ])
-
-    prompt = CLAIM_GENERATION_PROMPT.format(
-        master_pss=synthesis.get("master_problem_solution_statement", ""),
-        inventive_departure=synthesis.get("inventive_departure", ""),
-        fallback_hierarchy=json.dumps(synthesis.get("fallback_hierarchy", {}), indent=2),
-        hashtags=", ".join(f"#{h}" if not h.startswith("#") else h for h in hashtags),
-        field_of_invention=synthesis.get("field_of_invention", ""),
-        components_summary=components_summary,
-    )
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(
-        None, lambda: _call_claude(CLAIM_GENERATION_SLUSKY, prompt, max_tokens=8192)
-    )
-    return _parse_json_response(response)
+    """Step 3: Create the deterministic omnibus priority claim payload."""
+    return build_omnibus_claim_data(synthesis, components, hashtags)
 
 
 async def validate_claims_ai(claims_data: Dict[str, Any], master_pss: str) -> Dict[str, Any]:
-    """Step 4: AI-powered Slusky validation (supplements rule-based)."""
-    claims_text = "\n\n".join([
-        f"Claim {c['claim_number']}: {c['claim_text']}"
-        for c in claims_data.get("claims", [])
-    ])
-    prompt = VALIDATION_AI_PROMPT.format(
-        claims_text=claims_text,
-        master_pss=master_pss,
+    """Step 4: Deterministic omnibus-claim validation metadata."""
+    claim_texts = [c.get("claim_text", "") for c in claims_data.get("claims", [])]
+    report = rule_validate_claims(claim_texts, master_pss)
+    report["scope_note"] = (
+        "Substantive claim drafting is intentionally deferred. The fixed claim "
+        "is a provisional/PCT placeholder, and the specification must provide "
+        "written-description and enablement support for later claims."
     )
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(
-        None, lambda: _call_claude(VALIDATION_SLUSKY, prompt)
-    )
-    return _parse_json_response(response)
+    return report
 
 
 async def generate_specification_ai(
@@ -144,12 +124,17 @@ async def generate_specification_ai(
     hashtags: List[str],
 ) -> Dict[str, Any]:
     """Step 5: Generate complete specification (Background, Summary, Detailed Description, Abstract)."""
-    claims_summary = "\n".join([
-        f"Claim {c['claim_number']} ({c['claim_type']}, {c['statutory_class']}): {c['claim_text'][:200]}..."
-        for c in claims_data.get("claims", [])[:10]  # First 10 for context
-    ])
+    claims_summary = f"Claim 1 (fixed omnibus claim): {OMNIBUS_CLAIM_TEXT}"
     components_summary = "\n".join([
-        f"- {c.name}: {c.what_analysis or c.solution}"
+        "\n".join([
+            f"- Component: {c.name}",
+            f"  Problem: {c.problem}",
+            f"  Solution: {c.solution}",
+            f"  Slusky PSS: {c.problem_solution_statement or ''}",
+            f"  WHAT analysis: {c.what_analysis or ''}",
+            f"  HOW / implementation detail: {c.how_analysis or c.embodiment_details or ''}",
+            f"  Prior art notes: {c.prior_art_notes or ''}",
+        ])
         for c in components
     ])
 
@@ -160,6 +145,7 @@ async def generate_specification_ai(
         hashtags=", ".join(f"#{h}" if not h.startswith("#") else h for h in hashtags),
         claims_summary=claims_summary,
         components_summary=components_summary,
+        priority_support_plan=json.dumps(claims_data.get("priority_support_plan", {}), indent=2),
     )
     loop = asyncio.get_event_loop()
     response = await loop.run_in_executor(
@@ -385,15 +371,15 @@ async def generate_application_async(app_id: str, invention_id: str):
             session.add(inv)
             session.commit()
 
-            # ─── Step 3: Generate claims ──────────────────────────────────────
-            _update_app_step(app_id, 3, "Generating claims", session)
-            logger.info(f"[{app_id}] Step 3: Generating claims")
+            # ─── Step 3: Create omnibus priority claim ───────────────────────
+            _update_app_step(app_id, 3, "Creating omnibus claim", session)
+            logger.info(f"[{app_id}] Step 3: Creating omnibus priority claim")
 
             claims_data = await generate_claims_ai(synthesis, components, hashtags)
 
-            # ─── Step 4: Validate claims ──────────────────────────────────────
-            _update_app_step(app_id, 4, "Validating claims", session)
-            logger.info(f"[{app_id}] Step 4: Validating claims")
+            # ─── Step 4: Validate omnibus claim policy ───────────────────────
+            _update_app_step(app_id, 4, "Validating omnibus claim policy", session)
+            logger.info(f"[{app_id}] Step 4: Validating omnibus claim policy")
 
             claim_texts = [c["claim_text"] for c in claims_data.get("claims", [])]
             rule_report = rule_validate_claims(claim_texts, inv.master_problem_solution_statement or "")
@@ -422,8 +408,8 @@ async def generate_application_async(app_id: str, invention_id: str):
                 claim = Claim(
                     application_id=app_id,
                     claim_number=c_data["claim_number"],
-                    claim_type=c_data.get("claim_type", "independent"),
-                    statutory_class=c_data.get("statutory_class", "apparatus"),
+                    claim_type=c_data.get("claim_type", "omnibus"),
+                    statutory_class=c_data.get("statutory_class", "omnibus"),
                     parent_claim_id=parent_id,
                     claim_text=c_data["claim_text"],
                     slusky_basis=c_data.get("slusky_basis"),
@@ -439,6 +425,12 @@ async def generate_application_async(app_id: str, invention_id: str):
             logger.info(f"[{app_id}] Step 5: Generating specification")
 
             spec = await generate_specification_ai(synthesis, claims_data, components, hashtags)
+            if spec.get("priority_support_matrix"):
+                claims_data["priority_support_matrix"] = spec.get("priority_support_matrix")
+            if spec.get("enablement_checklist"):
+                claims_data["enablement_checklist"] = spec.get("enablement_checklist")
+            if spec.get("attorney_review_notes"):
+                claims_data["attorney_review_notes"] = spec.get("attorney_review_notes")
 
             # Update application record with spec
             app_record = session.get(Application, app_id)
@@ -457,7 +449,11 @@ async def generate_application_async(app_id: str, invention_id: str):
             logger.info(f"[{app_id}] Step 6: Planning figures")
 
             callout_map = spec.get("figure_callout_map", {})
-            figure_plan = await plan_figures_ai(claim_texts, spec.get("detailed_description", ""), callout_map)
+            figure_plan = await plan_figures_ai(
+                claim_texts,
+                spec.get("detailed_description", ""),
+                callout_map,
+            )
 
             # ─── Step 7: Generate figure prompts ─────────────────────────────
             _update_app_step(app_id, 7, "Generating figure prompts", session)
@@ -506,13 +502,14 @@ async def generate_application_async(app_id: str, invention_id: str):
             final_claim_texts = [
                 c["claim_text"] for c in claims_data.get("claims", [])
             ]
-            final_report = rule_validate_claims(
+            app_record = session.get(Application, app_id)
+            final_report = validate_priority_disclosure(
+                app_record,
                 final_claim_texts,
                 inv.master_problem_solution_statement or "",
             )
             final_report["ai_validation"] = ai_report
 
-            app_record = session.get(Application, app_id)
             app_record.validation_report = final_report
             app_record.status = "draft"
             app_record.generation_step = 10

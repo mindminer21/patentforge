@@ -27,9 +27,13 @@ FIGURE_PLANNING_SLUSKY = """
 2. Detailed Description
 """
 
-FIGURE_PLANNING_PROMPT = """Design the patent figure set for this invention:
+FIGURE_PLANNING_PROMPT = """Design the patent figure set for this priority-focused provisional application.
 
-Claims:
+The application uses only one omnibus claim. Do not infer substantive claim
+limitations from the claim text; use the disclosure and callout map to plan
+figures that help enable the invention.
+
+Omnibus Claim:
 {claims_text}
 
 Detailed Description excerpt:

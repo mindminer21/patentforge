@@ -53,7 +53,7 @@ export function ComponentCard({
           </div>
           {component.what_analysis && (
             <div>
-              <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">WHAT (claim this)</span>
+              <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">WHAT (support this)</span>
               <p className="text-sm text-slate-700 mt-0.5 line-clamp-2">{component.what_analysis}</p>
             </div>
           )}

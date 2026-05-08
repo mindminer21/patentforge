@@ -1,5 +1,12 @@
 # Product Requirements Document: AI Patent Application Generator
 
+> **Current product direction:** PatentForge now follows the priority-first
+> omnibus-claim workflow described in
+> `PRD-OMNIBUS-CLAIM-PROVISIONAL.md`. Older references in this historical PRD to
+> multi-claim generation, dependent claims, dual-track claim drafting, or claim
+> trees are superseded by the single required claim:
+> `1. The invention as described herein.`
+
 **Version:** 1.0
 **Date:** 2026-04-19
 **Author:** Jeff Schell / Claude

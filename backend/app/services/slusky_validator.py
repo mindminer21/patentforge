@@ -1,9 +1,11 @@
 """
-Automated Slusky compliance validation using regex and rule-based checks.
+Automated Slusky and priority-disclosure validation using rule-based checks.
 Does NOT rely on AI — purely programmatic validation.
 """
 import re
 from typing import List, Dict, Any
+
+from app.services.omnibus_claim import OMNIBUS_CLAIM_TEXT, is_omnibus_claim_text
 
 
 SUSPICIOUS_MODIFIERS = [
@@ -94,6 +96,8 @@ def check_explaining_language(claim_text: str) -> List[Dict[str, Any]]:
 def check_the_invention_misuse(claim_text: str, is_spec: bool = False) -> List[Dict[str, Any]]:
     """Flag 'the invention' misuse."""
     issues = []
+    if is_omnibus_claim_text(claim_text):
+        return issues
     text_lower = claim_text.lower()
     if "the invention" in text_lower:
         issues.append({
@@ -145,12 +149,93 @@ def check_multiparty(claim_text: str) -> List[Dict[str, Any]]:
     return issues
 
 
+def _build_summary(issues: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Build the validation report summary shared by claim/disclosure checks."""
+    critical = [i for i in issues if i["severity"] == "critical"]
+    warnings = [i for i in issues if i["severity"] == "warning"]
+    suggestions = [i for i in issues if i["severity"] == "suggestion"]
+
+    overall = "pass"
+    if critical:
+        overall = "critical_issues"
+    elif warnings:
+        overall = "needs_revision"
+
+    return {
+        "total_issues": len(issues),
+        "critical_count": len(critical),
+        "warning_count": len(warnings),
+        "suggestion_count": len(suggestions),
+        "overall_assessment": overall,
+        "has_critical_issues": len(critical) > 0,
+    }
+
+
+def validate_omnibus_claim_policy(claim_texts: List[str]) -> Dict[str, Any]:
+    """Validate the mandatory one-claim omnibus policy."""
+    issues: List[Dict[str, Any]] = []
+
+    if len(claim_texts) != 1:
+        issues.append({
+            "severity": "critical",
+            "category": "omnibus_claim_policy",
+            "claim_number": None,
+            "location": "claims",
+            "slusky_principle": "Priority-first provisional mode — one fixed omnibus claim only",
+            "description": (
+                f"Application must contain exactly one claim; found {len(claim_texts)}."
+            ),
+            "suggested_fix": f"Remove all claims except: 1. {OMNIBUS_CLAIM_TEXT}",
+        })
+
+    if claim_texts:
+        first_claim = claim_texts[0].strip()
+        if first_claim != OMNIBUS_CLAIM_TEXT:
+            issues.append({
+                "severity": "critical",
+                "category": "omnibus_claim_text",
+                "claim_number": 1,
+                "location": first_claim,
+                "slusky_principle": "Required claim text is exact and deterministic",
+                "description": (
+                    "Claim 1 must be exactly 'The invention as described herein.'"
+                ),
+                "suggested_fix": OMNIBUS_CLAIM_TEXT,
+            })
+
+    for extra_index, extra_claim in enumerate(claim_texts[1:], start=2):
+        issues.append({
+            "severity": "critical",
+            "category": "additional_claim_not_allowed",
+            "claim_number": extra_index,
+            "location": extra_claim[:120],
+            "slusky_principle": "Priority-first provisional mode — no substantive claim set",
+            "description": "Additional claims are not allowed in omnibus-claim mode.",
+            "suggested_fix": "Delete this claim and put any useful technical detail in the specification.",
+        })
+
+    return {
+        "mode": "single_omnibus_priority_claim",
+        "issues": issues,
+        "summary": _build_summary(issues),
+    }
+
+
 def validate_claims(claim_texts: List[str], master_pss: str = "") -> Dict[str, Any]:
     """
-    Run all automated Slusky compliance checks on a list of claim texts.
+    Validate PatentForge's single fixed omnibus claim policy.
+
+    The old multi-claim Slusky checks remain available as helper functions for
+    targeted diagnostics, but generated applications now intentionally use one
+    omnibus claim and rely on the specification for priority support.
     Returns a validation report dict.
     """
+    policy_report = validate_omnibus_claim_policy(claim_texts)
+    if policy_report["summary"]["overall_assessment"] == "pass":
+        return policy_report
+
     all_issues = []
+    all_issues.extend(policy_report["issues"])
     for i, claim_text in enumerate(claim_texts, start=1):
         claim_issues = []
         # Determine type heuristically
@@ -181,24 +266,139 @@ def validate_claims(claim_texts: List[str], master_pss: str = "") -> Dict[str, A
 
         all_issues.extend(claim_issues)
 
-    critical = [i for i in all_issues if i["severity"] == "critical"]
-    warnings = [i for i in all_issues if i["severity"] == "warning"]
-    suggestions = [i for i in all_issues if i["severity"] == "suggestion"]
+    return {
+        "mode": "single_omnibus_priority_claim",
+        "issues": all_issues,
+        "summary": _build_summary(all_issues),
+    }
 
-    overall = "pass"
-    if critical:
-        overall = "critical_issues"
-    elif warnings:
-        overall = "needs_revision"
+
+def _section_text(application, section: str) -> str:
+    return (getattr(application, section, None) or "").strip()
+
+
+def _word_count(text: str) -> int:
+    return len(re.findall(r"\b\w+\b", text))
+
+
+def _has_any(text: str, terms: List[str]) -> bool:
+    text_lower = text.lower()
+    return any(term in text_lower for term in terms)
+
+
+def validate_priority_disclosure(
+    application,
+    claim_texts: List[str],
+    master_pss: str = "",
+) -> Dict[str, Any]:
+    """
+    Validate the final provisional package for omnibus-claim policy and
+    specification signals that support priority, written description, and
+    enablement review.
+    """
+    claim_report = validate_claims(claim_texts, master_pss)
+    issues: List[Dict[str, Any]] = list(claim_report["issues"])
+
+    title = _section_text(application, "title")
+    background = _section_text(application, "background")
+    summary = _section_text(application, "summary")
+    detailed = _section_text(application, "detailed_description")
+    abstract = _section_text(application, "abstract")
+    drawings = _section_text(application, "brief_description_of_drawings")
+    full_spec = "\n\n".join([background, summary, detailed, abstract])
+
+    required_sections = {
+        "title": title,
+        "background": background,
+        "summary": summary,
+        "detailed_description": detailed,
+        "abstract": abstract,
+    }
+    for section, text in required_sections.items():
+        if not text:
+            severity = "critical" if section in {"summary", "detailed_description"} else "warning"
+            issues.append({
+                "severity": severity,
+                "category": "missing_specification_section",
+                "claim_number": None,
+                "location": section,
+                "slusky_principle": "The specification carries priority support in omnibus-claim mode",
+                "description": f"The {section.replace('_', ' ')} section is missing.",
+                "suggested_fix": "Generate or draft this section before filing.",
+            })
+
+    detailed_words = _word_count(detailed)
+    if detailed and detailed_words < 800:
+        issues.append({
+            "severity": "warning",
+            "category": "thin_detailed_description",
+            "claim_number": None,
+            "location": "detailed_description",
+            "slusky_principle": "Enablement requires enough guidance to make and use the invention",
+            "description": (
+                f"Detailed Description is {detailed_words} words; priority-focused drafts "
+                "should usually include substantial implementation detail."
+            ),
+            "suggested_fix": "Add architecture, components, operation flow, examples, and alternatives.",
+        })
+
+    if detailed and not _has_any(detailed, ["make", "build", "construct", "assemble", "implement", "configure", "form"]):
+        issues.append({
+            "severity": "warning",
+            "category": "make_support",
+            "claim_number": None,
+            "location": "detailed_description",
+            "slusky_principle": "Enablement requires teaching how to make the invention",
+            "description": "Detailed Description may lack explicit make/implementation support.",
+            "suggested_fix": "Explain components, configuration, assembly, algorithms, materials, or architecture.",
+        })
+
+    if detailed and not _has_any(detailed, ["use", "operate", "operation", "workflow", "process", "step", "receive", "generate"]):
+        issues.append({
+            "severity": "warning",
+            "category": "use_support",
+            "claim_number": None,
+            "location": "detailed_description",
+            "slusky_principle": "Enablement requires teaching how to use the invention",
+            "description": "Detailed Description may lack explicit operation/use support.",
+            "suggested_fix": "Add a step-by-step operating workflow and at least one use example.",
+        })
+
+    if full_spec and not _has_any(full_spec, ["embodiment", "example", "implementation"]):
+        issues.append({
+            "severity": "warning",
+            "category": "missing_examples",
+            "claim_number": None,
+            "location": "specification",
+            "slusky_principle": "Written description shows possession through embodiments and examples",
+            "description": "Specification does not appear to include concrete embodiments or examples.",
+            "suggested_fix": "Add at least one concrete embodiment with enough detail for a skilled person.",
+        })
+
+    if full_spec and not _has_any(full_spec, ["alternative", "variation", "optionally", "may include", "in some embodiments"]):
+        issues.append({
+            "severity": "warning",
+            "category": "missing_variations",
+            "claim_number": None,
+            "location": "specification",
+            "slusky_principle": "Slusky planned retreat becomes fallback disclosure in omnibus mode",
+            "description": "Specification may lack alternatives and fallback variations.",
+            "suggested_fix": "Add variations for important elements, parameters, modules, and workflows.",
+        })
+
+    if drawings and detailed and "fig." in drawings.lower() and "fig." not in detailed.lower():
+        issues.append({
+            "severity": "warning",
+            "category": "figure_integration",
+            "claim_number": None,
+            "location": "detailed_description",
+            "slusky_principle": "Figures should be tied to the Detailed Description with reference numerals",
+            "description": "Brief Description references figures, but Detailed Description may not integrate them.",
+            "suggested_fix": "Describe each figure and its reference numerals in the Detailed Description.",
+        })
 
     return {
-        "issues": all_issues,
-        "summary": {
-            "total_issues": len(all_issues),
-            "critical_count": len(critical),
-            "warning_count": len(warnings),
-            "suggestion_count": len(suggestions),
-            "overall_assessment": overall,
-            "has_critical_issues": len(critical) > 0,
-        }
+        "mode": "priority_disclosure_validation",
+        "issues": issues,
+        "summary": _build_summary(issues),
     }

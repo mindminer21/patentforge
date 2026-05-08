@@ -16,8 +16,8 @@ def _uuid():
 class ClaimBase(SQLModel):
     application_id: str = Field(foreign_key="application.id", index=True)
     claim_number: int
-    claim_type: str = "independent"  # independent, dependent
-    statutory_class: str = "apparatus"  # method, apparatus, system, composition, crm
+    claim_type: str = "omnibus"  # omnibus in current single-claim mode
+    statutory_class: str = "omnibus"  # omnibus, method, apparatus, system, composition, crm
     parent_claim_id: Optional[str] = Field(default=None, foreign_key="claim.id")
     claim_text: str
     slusky_basis: Optional[str] = None  # problem_solution, inventive_departure, enforced_format

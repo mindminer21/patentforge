@@ -62,7 +62,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
             {application.status}
           </Badge>
           <Link href={`/applications/${id}/claims`}>
-            <Button variant="outline" size="sm">View Claims</Button>
+            <Button variant="outline" size="sm">View Claim</Button>
           </Link>
           <Link href={`/applications/${id}/figures`}>
             <Button variant="outline" size="sm">View Figures</Button>
@@ -73,7 +73,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
             onClick={handleValidate}
             disabled={validating}
           >
-            {validating ? "Validating..." : "Validate (Slusky)"}
+            {validating ? "Validating..." : "Validate Priority Support"}
           </Button>
           <Button onClick={() => setExportOpen(true)}>Export DOCX</Button>
         </div>
@@ -81,7 +81,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
 
       {validationReport && (
         <div>
-          <h2 className="font-semibold mb-3">Slusky Compliance Report</h2>
+          <h2 className="font-semibold mb-3">Priority Support Report</h2>
           <ValidationReportView report={validationReport} />
         </div>
       )}

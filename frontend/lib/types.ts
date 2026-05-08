@@ -72,8 +72,8 @@ export interface Claim {
   id: string;
   application_id: string;
   claim_number: number;
-  claim_type: "independent" | "dependent";
-  statutory_class: "apparatus" | "method" | "system" | "composition" | "crm";
+  claim_type: "omnibus" | "independent" | "dependent";
+  statutory_class: "omnibus" | "apparatus" | "method" | "system" | "composition" | "crm";
   parent_claim_id?: string;
   claim_text: string;
   slusky_basis?: string;

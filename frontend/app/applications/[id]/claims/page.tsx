@@ -51,14 +51,14 @@ export default function ClaimsPage({ params }: { params: Promise<{ id: string }>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Claims</h1>
+          <h1 className="text-2xl font-bold">Omnibus Claim</h1>
           <p className="text-slate-600 text-sm mt-1">
-            Dependency tree — independent claims as roots, dependent claims as children.
+            The provisional package uses exactly one fixed claim for priority-focused drafting.
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleValidate} disabled={validating}>
-            {validating ? "Validating..." : "Slusky Validate"}
+            {validating ? "Validating..." : "Validate Claim Policy"}
           </Button>
           <Link href={`/applications/${id}`}>
             <Button variant="outline">← Back</Button>
@@ -73,18 +73,20 @@ export default function ClaimsPage({ params }: { params: Promise<{ id: string }>
           "bg-yellow-50 border-yellow-200"
         }`}>
           <p className="font-medium">
-            {report.summary.overall_assessment === "pass" ? "✅ All checks pass" :
-             report.summary.overall_assessment === "critical_issues" ? `❌ ${report.summary.critical_count} critical issues` :
-             `⚠️ ${report.summary.warning_count} warnings`}
+            {report.summary.overall_assessment === "pass" ? "All checks pass" :
+             report.summary.overall_assessment === "critical_issues" ? `${report.summary.critical_count} critical issues` :
+             `${report.summary.warning_count} warnings`}
           </p>
           {report.issues.slice(0, 3).map((issue: any, i: number) => (
-            <p key={i} className="text-sm mt-1">• Claim {issue.claim_number}: {issue.description}</p>
+            <p key={i} className="text-sm mt-1">
+              • {issue.claim_number ? `Claim ${issue.claim_number}: ` : ""}{issue.description}
+            </p>
           ))}
         </div>
       )}
 
       {loading ? (
-        <p className="text-slate-500">Loading claims...</p>
+        <p className="text-slate-500">Loading claim...</p>
       ) : (
         <ClaimTree tree={claimTree} onEdit={handleEdit} />
       )}
@@ -96,8 +98,7 @@ export default function ClaimsPage({ params }: { params: Promise<{ id: string }>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-xs text-amber-700 bg-amber-50 p-2 rounded">
-              Slusky: Claims must be single sentences. "comprising" is the default transitional phrase.
-              Every "the/said X" needs prior "a/an X".
+              This drafting mode requires the exact text: "The invention as described herein."
             </p>
             <Textarea
               value={editText}

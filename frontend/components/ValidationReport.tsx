@@ -35,9 +35,9 @@ export function ValidationReportView({ report }: ValidationReportProps) {
         <div className="flex items-center justify-between">
           <div>
             <span className="font-bold text-lg">
-              {summary.overall_assessment === "pass" ? "✅ Slusky Compliant"
-               : summary.overall_assessment === "needs_revision" ? "⚠️ Needs Revision"
-               : "❌ Critical Issues Found"}
+              {summary.overall_assessment === "pass" ? "Priority Support Checks Pass"
+               : summary.overall_assessment === "needs_revision" ? "Needs Revision"
+               : "Critical Issues Found"}
             </span>
           </div>
           <div className="flex gap-2">
@@ -55,7 +55,7 @@ export function ValidationReportView({ report }: ValidationReportProps) {
       </div>
 
       {issues.length === 0 ? (
-        <p className="text-green-700 text-center py-4">All Slusky compliance checks passed!</p>
+        <p className="text-green-700 text-center py-4">All priority support checks passed.</p>
       ) : (
         <div className="space-y-3">
           {issues.map((issue, i) => (

@@ -104,7 +104,7 @@ export function InventionComposer({ availableComponents, onGenerate, generating 
             Context Hashtags *
           </label>
           <p className="text-xs text-slate-500 mb-1">
-            Add tags to help AI select terminology, claim types, and figure styles.
+            Add tags to help AI select terminology, disclosure detail, and figure styles.
             E.g. #iot #consumer-electronics #machine-learning
           </p>
           <HashtagInput
@@ -128,8 +128,8 @@ export function InventionComposer({ availableComponents, onGenerate, generating 
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
           <p className="text-xs text-amber-700 font-medium">Slusky Methodology Pipeline:</p>
           <p className="text-xs text-amber-600 mt-1">
-            Component Analysis → Invention Synthesis → Dual-Track Claim Generation →
-            Slusky Validation → Specification Writing → Figure Planning → Figure Generation → Final Assembly
+            Component Analysis → Invention Synthesis → Omnibus Claim →
+            Priority Validation → Specification Writing → Figure Planning → Figure Generation → Final Assembly
           </p>
         </div>
       </div>

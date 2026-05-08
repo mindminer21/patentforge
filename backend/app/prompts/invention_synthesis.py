@@ -8,7 +8,7 @@ Ask: What does the COMBINATION solve that individual components don't?
 **POINT OF NOVELTY ANALYSIS**
 - What departs from prior art when these components work together?
 - Is novelty in individual components or in their arrangement/interaction?
-- The inventive departure is the heart of the broadest claim
+- The inventive departure is the heart of the priority-support disclosure
 
 **"WHAT'S REALLY GOING ON?" TEST**
 Strip away all embodiment details. What is the fundamental concept being practiced?
@@ -44,12 +44,12 @@ Analyze the COMBINATION and respond with a JSON object:
 
 2. "inventive_departure": What fundamentally departs from prior art when these
    components work together? State this as a functional concept, not structural description.
-   This drives the broadest independent claim.
+   This drives the Summary, Detailed Description, figures, examples, and support matrix.
 
 3. "fallback_hierarchy": A JSON object with levels (keys: "level_1" through "level_5"):
    Each level is an object with:
    - "description": What's added at this level
-   - "claim_basis": The Slusky approach (problem_solution | inventive_departure | enforced_format)
+   - "support_basis": The Slusky approach (problem_solution | inventive_departure | embodiment_fallback)
    - "patentability_assessment": Why this level is defensible
 
    Level 1 = broadest (just the core concept)
@@ -60,7 +60,7 @@ Analyze the COMBINATION and respond with a JSON object:
 
 5. "field_of_invention": Inferred from hashtags and component descriptions.
 
-6. "opposing_team_analysis": How might a competitor design around the broadest claim?
-   List 2-3 potential design-arounds.
+6. "opposing_team_analysis": How might a competitor design around the core disclosed concept?
+   List 2-3 potential design-arounds that should be addressed with variations.
 
 Return ONLY valid JSON, no markdown, no explanation."""

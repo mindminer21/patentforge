@@ -45,13 +45,13 @@ export function ExportDialog({ open, onClose, onExportDocx, applicationTitle }: 
               <li>1.5" left margin (USPTO binding)</li>
               <li>Numbered paragraphs ([0001], [0002]...)</li>
               <li>All sections in USPTO order</li>
-              <li>Claims with "What is claimed is:" header</li>
+              <li>Single omnibus claim: "1. The invention as described herein."</li>
               <li>Figures inserted at end (if generated)</li>
             </ul>
           </div>
           {done ? (
             <div className="bg-green-50 border border-green-200 rounded p-3">
-              <p className="text-green-700 text-sm">✅ Download started! Check your Downloads folder.</p>
+              <p className="text-green-700 text-sm">Download started. Check your Downloads folder.</p>
             </div>
           ) : null}
           <div className="flex gap-2">

@@ -35,7 +35,7 @@ export default function Dashboard() {
           <div className="text-3xl mb-3">📋</div>
           <h2 className="text-xl font-semibold mb-2">Applications</h2>
           <p className="text-slate-600 text-sm">
-            Review, edit, and export generated patent applications. Claim tree view, Slusky validation, DOCX export.
+            Review, edit, and export generated patent applications. Omnibus claim review, priority validation, DOCX export.
           </p>
         </div>
       </div>
@@ -47,7 +47,7 @@ export default function Dashboard() {
             { step: "1", label: "Define Components", desc: "Problem → Solution pairs" },
             { step: "2", label: "Compose Invention", desc: "Select + hashtag context" },
             { step: "3", label: "AI Synthesizes", desc: "Master PSS + inventive departure" },
-            { step: "4", label: "Generate Claims", desc: "Dual-track PSB + IDB" },
+            { step: "4", label: "Create Claim", desc: "Single omnibus claim" },
             { step: "5", label: "Export DOCX", desc: "USPTO-formatted application" },
           ].map(({ step, label, desc }) => (
             <div key={step} className="text-center">
@@ -70,7 +70,7 @@ export default function Dashboard() {
             <li>Go to <Link href="/inventions" className="text-blue-600 hover:underline">Inventions</Link> and create an invention</li>
             <li>Select components, add context hashtags (#iot, #medical, etc.)</li>
             <li>Click "Generate Patent Application" and wait ~5-10 minutes</li>
-            <li>Review, edit sections, validate Slusky compliance, export DOCX</li>
+            <li>Review, edit sections, validate priority support, export DOCX</li>
           </ol>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
@@ -82,7 +82,7 @@ export default function Dashboard() {
             <li>✓ Define, don't explain</li>
             <li>✓ Pack only what you need</li>
             <li>✓ Scrutinize every modifier</li>
-            <li>✓ Planned Retreat: claim hierarchy from broad to narrow</li>
+            <li>✓ Planned Retreat: fallback disclosure from broad to narrow</li>
           </ul>
         </div>
       </div>

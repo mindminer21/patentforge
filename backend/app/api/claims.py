@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 
 from app.db import get_session
 from app.models.claim import Claim, ClaimRead, ClaimUpdate
+from app.services.omnibus_claim import OMNIBUS_CLAIM_TEXT
 from app.services.slusky_validator import validate_claims
 
 router = APIRouter(prefix="/api/applications", tags=["claims"])
@@ -35,6 +36,16 @@ def update_claim(
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
     update_data = update.model_dump(exclude_unset=True)
+    if "claim_text" in update_data and update_data["claim_text"] != OMNIBUS_CLAIM_TEXT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Claim 1 must remain exactly: {OMNIBUS_CLAIM_TEXT}",
+        )
+    if "claim_type" in update_data and update_data["claim_type"] != "omnibus":
+        raise HTTPException(
+            status_code=400,
+            detail="Claim type must remain 'omnibus' in single-claim mode",
+        )
     for key, value in update_data.items():
         setattr(claim, key, value)
     session.add(claim)
@@ -74,15 +85,15 @@ def get_claim_tree(application_id: str, session: Session = Depends(get_session))
         .order_by(Claim.claim_number)
     ).all()
     tree = []
-    claim_map = {c.id: c for c in claims}
     for c in claims:
-        if c.claim_type == "independent":
+        if c.parent_claim_id is None or c.claim_type in {"independent", "omnibus"}:
             node = {
                 "id": c.id,
                 "claim_number": c.claim_number,
                 "claim_type": c.claim_type,
                 "statutory_class": c.statutory_class,
                 "claim_text": c.claim_text,
+                "slusky_basis": c.slusky_basis,
                 "planned_retreat_level": c.planned_retreat_level,
                 "validation_flags": c.validation_flags,
                 "children": [],
@@ -95,6 +106,7 @@ def get_claim_tree(application_id: str, session: Session = Depends(get_session))
                         "claim_type": dep.claim_type,
                         "statutory_class": dep.statutory_class,
                         "claim_text": dep.claim_text,
+                        "slusky_basis": dep.slusky_basis,
                         "planned_retreat_level": dep.planned_retreat_level,
                         "validation_flags": dep.validation_flags,
                     })

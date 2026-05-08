@@ -22,7 +22,7 @@ function ClaimNode({ claim, onEdit, depth = 0 }: ClaimNodeProps) {
     : "bg-white border-slate-200";
 
   const badgeVariant =
-    claim.claim_type === "independent" ? "default" : "secondary";
+    claim.claim_type === "omnibus" || claim.claim_type === "independent" ? "default" : "secondary";
 
   return (
     <div className={depth > 0 ? "ml-6 border-l-2 border-slate-200 pl-4" : ""}>
@@ -80,7 +80,7 @@ export function ClaimTree({ tree, onEdit }: ClaimTreeProps) {
   if (!tree.length) {
     return (
       <div className="text-center text-slate-500 py-8">
-        No claims generated yet.
+        No claim generated yet.
       </div>
     );
   }

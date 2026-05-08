@@ -94,7 +94,7 @@ export function ComponentEditor({ initial, onSave, onCancel }: ComponentEditorPr
         <Textarea
           value={form.embodiment_details}
           onChange={(e) => setForm({ ...form, embodiment_details: e.target.value })}
-          placeholder="Specific implementation details (these go in dependent claims/spec, not independent claims)..."
+          placeholder="Specific implementation details for examples, variations, and enablement support..."
           rows={2}
         />
       </div>

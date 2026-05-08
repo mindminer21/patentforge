@@ -58,7 +58,7 @@ def update_section(
 @router.post("/{application_id}/validate")
 async def validate_application(application_id: str, session: Session = Depends(get_session)):
     from app.models.claim import Claim
-    from app.services.slusky_validator import validate_claims
+    from app.services.slusky_validator import validate_priority_disclosure
 
     app = session.get(Application, application_id)
     if not app:
@@ -69,7 +69,7 @@ async def validate_application(application_id: str, session: Session = Depends(g
                       app.invention_id)
     if inv:
         master_pss = inv.master_problem_solution_statement or ""
-    report = validate_claims([c.claim_text for c in claims], master_pss)
+    report = validate_priority_disclosure(app, [c.claim_text for c in claims], master_pss)
     app.validation_report = report
     app.updated_at = datetime.now(timezone.utc)
     session.add(app)

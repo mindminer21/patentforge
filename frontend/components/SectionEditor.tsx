@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 const SLUSKY_PRINCIPLES: Record<string, string> = {
   background: "Slusky §7.2: High-level, conclusory. Create dramatic tension. DO NOT give away inventor's discoveries. NO drawing references.",
   summary: "Slusky §7.3: One-sentence solution first. Close the loop. Inverted pyramid. Qualify optional features with 'may', 'optionally'. NEVER call optional features 'the invention'.",
-  detailed_description: "Slusky §7.4: Point out inventive departure explicitly. Be detailed where invention lives. Inverted pyramid. Every reference numeral must appear.",
+  detailed_description: "Slusky §7.4: Point out inventive departure explicitly. Be detailed where invention lives. Add make/use support, examples, variations, and reference numerals.",
   abstract: "MPEP §608.01(b): One paragraph, <150 words. No legal phrases ('comprising', 'said'). Plain language.",
   title: "Slusky: Descriptive but not limiting. Derived from master problem-solution statement. Avoids narrowing language.",
 };

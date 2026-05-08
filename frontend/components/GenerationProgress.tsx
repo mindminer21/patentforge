@@ -9,8 +9,8 @@ const STEP_NAMES = [
   "",
   "Analyzing components",
   "Synthesizing invention",
-  "Generating claims",
-  "Validating claims (Slusky)",
+  "Creating omnibus claim",
+  "Validating omnibus claim policy",
   "Writing specification",
   "Planning figures",
   "Crafting figure prompts",
@@ -36,7 +36,7 @@ export function GenerationProgress({ applicationId, onComplete }: GenerationProg
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="text-center">
         <h2 className="text-2xl font-bold mb-2">
-          {isComplete ? "✅ Application Generated!" : isError ? "❌ Generation Failed" : "⚙️ Generating Patent Application..."}
+          {isComplete ? "Application Generated" : isError ? "Generation Failed" : "Generating Patent Application..."}
         </h2>
         <p className="text-slate-600">
           {isComplete
@@ -88,7 +88,7 @@ export function GenerationProgress({ applicationId, onComplete }: GenerationProg
             Review Application
           </Button>
           <Button variant="outline" onClick={() => router.push(`/applications/${applicationId}/claims`)}>
-            View Claims
+            View Omnibus Claim
           </Button>
         </div>
       )}

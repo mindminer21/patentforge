@@ -1,4 +1,5 @@
 """Tests for application generation pipeline (mocked AI)."""
+import io
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -18,6 +19,32 @@ def test_export_service_import():
     """Ensure export service imports correctly."""
     from app.services.export_service import export_to_docx
     assert callable(export_to_docx)
+
+
+def test_export_service_forces_single_omnibus_claim():
+    """DOCX export should contain only the fixed omnibus claim."""
+    from docx import Document
+    from app.services.export_service import export_to_docx
+    from app.services.omnibus_claim import OMNIBUS_CLAIM_TEXT
+
+    class App:
+        title = "TEST APPLICATION"
+        background = ""
+        summary = ""
+        brief_description_of_drawings = ""
+        detailed_description = ""
+        abstract = ""
+
+    class Claim:
+        claim_number = 1
+        claim_type = "independent"
+        claim_text = "A stale substantive claim that should not export."
+
+    docx_bytes = export_to_docx(App(), [Claim()], [])
+    doc = Document(io.BytesIO(docx_bytes))
+    text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
+    assert f"1. {OMNIBUS_CLAIM_TEXT}" in text
+    assert "A stale substantive claim" not in text
 
 
 def test_figure_generator_import():

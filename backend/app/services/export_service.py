@@ -11,6 +11,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
+from app.services.omnibus_claim import OMNIBUS_CLAIM_TEXT
+
 
 def _set_font(run, name="Times New Roman", size=12, bold=False):
     run.font.name = name
@@ -56,6 +58,10 @@ def _setup_document_margins(doc):
 def export_to_docx(application, claims: List, figures: List) -> bytes:
     """
     Generate a DOCX patent application document.
+
+    PatentForge uses a single fixed omnibus claim in this drafting mode. Export
+    intentionally ignores any stale extra claim rows so the delivered document
+    always contains only the required claim.
     Returns bytes of the DOCX file.
     """
     doc = Document()
@@ -160,16 +166,13 @@ def export_to_docx(application, claims: List, figures: List) -> bytes:
     _set_font(what_run, bold=True)
     doc.add_paragraph()
 
-    for claim in sorted(claims, key=lambda c: c.claim_number):
-        claim_para = doc.add_paragraph()
-        num_run = claim_para.add_run(f"{claim.claim_number}. ")
-        _set_font(num_run, bold=True)
-        text_run = claim_para.add_run(claim.claim_text)
-        _set_font(text_run)
-        claim_para.paragraph_format.line_spacing = Pt(24)
-        if claim.claim_type == "dependent":
-            claim_para.paragraph_format.left_indent = Inches(0.5)
-        doc.add_paragraph()
+    claim_para = doc.add_paragraph()
+    num_run = claim_para.add_run("1. ")
+    _set_font(num_run, bold=True)
+    text_run = claim_para.add_run(OMNIBUS_CLAIM_TEXT)
+    _set_font(text_run)
+    claim_para.paragraph_format.line_spacing = Pt(24)
+    doc.add_paragraph()
 
     # ─── Abstract ─────────────────────────────────────────────────────────────
     doc.add_page_break()

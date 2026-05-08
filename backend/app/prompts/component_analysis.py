@@ -7,8 +7,8 @@ COMPONENT_ANALYSIS_SLUSKY = """
 - Classic mistake: The Konaclip missed the Gem clip because it focused on structure, not function
 
 **SEPARATE WHAT FROM HOW**
-- WHAT = the element(s) that solve the problem (claim this)
-- HOW = implementation details that could be swapped out (don't claim this)
+- WHAT = the element(s) that solve the problem (support this broadly in the spec)
+- HOW = implementation details that could be swapped out (disclose as embodiments/variations)
 - Example: Ball solves writing problem (WHAT) | Ink regulation implements (HOW)
 
 **FAR-FETCHED EMBODIMENT TEST**
@@ -35,10 +35,12 @@ Respond with a JSON object containing:
    Use functional/conceptual language. Be as broad as possible while accurate.
 
 2. "what_analysis": The WHAT — the essential concept that solves the problem.
-   This is what should be claimed. Express functionally, not structurally.
+   This is what the specification must support for later claim drafting.
+   Express functionally, not structurally.
 
 3. "how_analysis": The HOW — implementation details that could be swapped out.
-   These are embodiment details that should go in dependent claims or spec, not independent claims.
+   These are embodiment details that should go into the specification as examples,
+   alternatives, and fallback support.
 
 4. "far_fetched_alternative": An outlandish alternative implementation that still solves
    the same problem. This reveals what's truly essential (WHAT) vs. incidental (HOW).
@@ -46,7 +48,7 @@ Respond with a JSON object containing:
 5. "breadth_rating": "too_broad" | "appropriate" | "too_narrow" — assessment of
    whether the problem-solution statement is at the right level of abstraction.
 
-6. "broadening_suggestions": List of 1-3 ways the claim scope could be broadened
-   while still solving the stated problem.
+6. "broadening_suggestions": List of 1-3 ways the disclosure could preserve
+   broad future claim support while still solving the stated problem.
 
 Return ONLY valid JSON, no markdown, no explanation."""
