@@ -1,0 +1,8 @@
+version: '3.9'
+services:
+  api:
+    command: pnpm --filter patentforge-api dev
+  worker:
+    command: pnpm --filter patentforge-worker dev
+  admin:
+    command: pnpm --filter patentforge-admin dev
